@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Test Talent 2026 - SM</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: Arial, sans-serif; background: #f5f5f5; color: #222; min-height: 100vh; }
+.header { background: #c0132c; color: white; padding: 24px 20px; text-align: center; }
+.header h1 { font-size: 26px; font-weight: 700; margin-bottom: 6px; }
+.header p { font-size: 14px; opacity: 0.9; }
+.container { max-width: 800px; margin: 0 auto; padding: 24px 16px 60px; }
+.progress-bar-wrap { background: #ddd; border-radius: 8px; height: 8px; margin-bottom: 20px; }
+.progress-bar { background: #c0132c; height: 8px; border-radius: 8px; transition: width 0.4s; }
+.progress-text { font-size: 13px; color: #666; margin-bottom: 8px; }
+.question-card { background: white; border-radius: 12px; padding: 24px; margin-bottom: 20px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); display: none; }
+.question-card.active { display: block; }
+.question-num { font-size: 12px; color: #c0132c; font-weight: 700; text-transform: uppercase; margin-bottom: 8px; letter-spacing: 0.5px; }
+.question-text { font-size: 17px; font-weight: 600; margin-bottom: 20px; line-height: 1.5; }
+.options { display: flex; flex-direction: column; gap: 10px; }
+.option { border: 1.5px solid #ddd; border-radius: 8px; padding: 12px 16px; cursor: pointer; font-size: 15px; transition: all 0.2s; background: white; text-align: left; }
+.option:hover:not(.disabled) { border-color: #c0132c; background: #fff5f6; }
+.option.selected { border-color: #c0132c; background: #fff0f2; }
+.option.correct { border-color: #2a9d5c; background: #edfaf3; color: #1a6e3a; }
+.option.wrong { border-color: #e24b4a; background: #fff0f0; color: #a32d2d; }
+.option.disabled { cursor: default; }
+.option.reveal-correct { border-color: #2a9d5c; background: #edfaf3; color: #1a6e3a; }
+.feedback { margin-top: 14px; padding: 12px 16px; border-radius: 8px; font-size: 14px; display: none; }
+.feedback.correct { background: #edfaf3; color: #1a6e3a; border: 1px solid #2a9d5c; }
+.feedback.wrong { background: #fff0f0; color: #a32d2d; border: 1px solid #e24b4a; }
+.nav-btns { display: flex; justify-content: space-between; margin-top: 20px; gap: 12px; }
+.btn { padding: 11px 24px; border-radius: 8px; border: none; font-size: 15px; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+.btn-primary { background: #c0132c; color: white; }
+.btn-primary:hover { background: #a00f24; }
+.btn-secondary { background: #f0f0f0; color: #444; }
+.btn-secondary:hover { background: #e0e0e0; }
+.btn:disabled { opacity: 0.4; cursor: default; }
+.result-screen { display: none; background: white; border-radius: 12px; padding: 40px 24px; text-align: center; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+.result-screen.show { display: block; }
+.score-circle { width: 120px; height: 120px; border-radius: 50%; border: 6px solid #c0132c; display: flex; flex-direction: column; align-items: center; justify-content: center; margin: 0 auto 20px; }
+.score-num { font-size: 32px; font-weight: 700; color: #c0132c; }
+.score-label { font-size: 12px; color: #888; }
+.result-title { font-size: 22px; font-weight: 700; margin-bottom: 8px; }
+.result-sub { font-size: 15px; color: #666; margin-bottom: 24px; }
+.stats-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 28px; }
+.stat-box { background: #f8f8f8; border-radius: 8px; padding: 14px; }
+.stat-val { font-size: 22px; font-weight: 700; color: #c0132c; }
+.stat-key { font-size: 12px; color: #888; margin-top: 2px; }
+.review-btn { background: #f0f0f0; color: #444; padding: 10px 22px; border-radius: 8px; border: none; font-size: 14px; cursor: pointer; margin-right: 10px; }
+.restart-btn { background: #c0132c; color: white; padding: 10px 22px; border-radius: 8px; border: none; font-size: 14px; font-weight: 600; cursor: pointer; }
+.review-mode .question-card { display: block !important; margin-bottom: 16px; }
+.answered-indicator { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
+.answered-indicator.c { background: #2a9d5c; }
+.answered-indicator.w { background: #e24b4a; }
+@media (max-width: 500px) { .stats-grid { grid-template-columns: 1fr 1fr; } .nav-btns { flex-direction: column-reverse; } }
+</style>
+</head>
+<body>
+<div class="header">
+  <h1>☕ Test Talent 2026 - SM</h1>
+  <p>Kiểm tra kiến thức về Highlands Coffee — 100 câu hỏi</p>
+</div>
+<div class="container" id="app">
+  <div id="quiz-area">
+    <div class="progress-text" id="progress-text">Câu 1 / 100</div>
+    <div class="progress-bar-wrap"><div class="progress-bar" id="progress-bar" style="width:1%"></div></div>
+    <div id="questions-container"></div>
+    <div class="nav-btns">
+      <button class="btn btn-secondary" id="prev-btn" onclick="navigate(-1)" disabled>← Trước</button>
+      <button class="btn btn-primary" id="next-btn" onclick="navigate(1)">Tiếp theo →</button>
+    </div>
+  </div>
+  <div class="result-screen" id="result-screen">
+    <div class="score-circle"><span class="score-num" id="score-num"></span><span class="score-label">điểm</span></div>
+    <div class="result-title" id="result-title"></div>
+    <div class="result-sub" id="result-sub"></div>
+    <div class="stats-grid">
+      <div class="stat-box"><div class="stat-val" id="s-correct"></div><div class="stat-key">Đúng</div></div>
+      <div class="stat-box"><div class="stat-val" id="s-wrong"></div><div class="stat-key">Sai</div></div>
+      <div class="stat-box"><div class="stat-val" id="s-pct"></div><div class="stat-key">Tỉ lệ đúng</div></div>
+    </div>
+    <button class="review-btn" onclick="reviewAnswers()">Xem lại đáp án</button>
+    <button class="restart-btn" onclick="restartQuiz()">Làm lại từ đầu</button>
+  </div>
+</div>
+
+<script>
+const questions = [
+  {q:"Highlands Coffee thuộc công ty nào?",o:["Vingroup","VTI – Việt Thái International","Masan Group","Trung Nguyên Group"],a:1},
+  {q:"Highlands Coffee lần đầu ra mắt thị trường năm nào với loại hình nào?",o:["1995 – quán cà phê","1999 – cà phê rang xay đóng gói","2002 – quán cà phê","2000 – trà đóng gói"],a:1},
+  {q:"Quán cà phê Highlands Coffee đầu tiên mở năm nào và tại đâu?",o:["2000, Hà Nội","2001, Đà Nẵng","2002, Tòa nhà Metropolitan TP.HCM","2003, Hà Nội"],a:2},
+  {q:"Tên đăng ký kinh doanh của Highlands Coffee là gì?",o:["Công ty TNHH Cao Nguyên","Công ty cổ phần dịch vụ cà phê Cao Nguyên","Công ty cổ phần Việt Thái","Công ty TNHH Highlands"],a:1},
+  {q:"VTI hiện có bao nhiêu lĩnh vực kinh doanh?",o:["2","3","4","5"],a:1},
+  {q:"Thương hiệu nào thuộc lĩnh vực Super Retail (Bán lẻ) của VTI?",o:["Phở 24","ALDO","The Coffee Bean","Highlands Coffee"],a:1},
+  {q:"5 giá trị cốt lõi mới của Highlands Coffee bao gồm bộ nào sau đây?",o:["Tận Tâm, Đam Mê, Kỷ Luật, Sáng Tạo, Hợp Tác","Ownership, Growth Mindset, Excellence, Collaboration, Tận Tâm","Integrity, Passion, Quality, Teamwork, Innovation","Leadership, Excellence, Diversity, Inclusion, Respect"],a:1},
+  {q:"Giá trị cốt lõi 'Ownership – Tinh thần làm chủ' có nghĩa là gì?",o:["Sở hữu cửa hàng riêng","Chúng ta chịu trách nhiệm trọn vẹn cho công việc của mình","Mua cổ phần công ty","Làm việc độc lập không cần hỗ trợ"],a:1},
+  {q:"Mô hình phục vụ hiện tại tại các cửa hàng Highlands Coffee 5G là gì?",o:["Table Serve","Pay & Serve","Pay & Claim","Counter Service"],a:2},
+  {q:"Trong mô hình Pay & Claim, khách hàng thực hiện điều gì tại quầy?",o:["Tự pha cà phê","Gọi món, thanh toán trước và nhận món tại quầy","Chờ nhân viên phục vụ tại bàn","Tự đặt hàng qua ứng dụng"],a:1},
+  {q:"5G trong thiết kế cửa hàng Highlands Coffee có nghĩa là gì?",o:["5 Giá trị","5th Generation – thế hệ thiết kế quán thứ 5","5 Green – thân thiện môi trường","5 Gold – tiêu chuẩn vàng"],a:1},
+  {q:"Cửa hàng 3.5G đầu tiên của Highlands Coffee khai trương ngày nào và ở đâu?",o:["14.02.2017, Crescent Mall TP.HCM","01.01.2017, Bitexco TP.HCM","26.12.2023, Bưu Điện TP.HCM","15.03.2018, Vincom Hà Nội"],a:0},
+  {q:"Cửa hàng 5G flagship đầu tiên khai trương ngày nào?",o:["14.02.2017","01.06.2022","26.12.2023","30.04.2024"],a:2},
+  {q:"Sản phẩm flagship (chủ đạo) của Highlands Coffee là bộ ba nào?",o:["Americano, Latte, Cappuccino","Phin Sữa Đá, Freeze Trà Xanh, Trà Sen Vàng","Bạc Xỉu, Phin Đen, Trà Đào","Freeze Cà Phê, Chocolate, Trà Vải"],a:1},
+  {q:"Quy tắc '5-10' trong Dịch Vụ Tận Tâm có nghĩa là gì?",o:["Phục vụ trong 5-10 phút","Nhận biết khách trong 10 bước (3m) và chào trong 5 bước (1.5m)","Mỉm cười 5 lần và chào 10 lần mỗi ca","Phục vụ 5 bàn trong 10 phút"],a:1},
+  {q:"5C trong Dịch Vụ Tận Tâm của Highlands Coffee là gì?",o:["Cà phê, Chuẩn, Chất, Chuyên, Chăm","Cười, Chào, Chăm Sóc, Cảm Ơn, Chúc","Chào, Chỉ, Chiều, Chọn, Chụp","Cam kết, Chất lượng, Cầu tiến, Cẩn thận, Cởi mở"],a:1},
+  {q:"Hành trình khách hàng trong mô hình Pay & Claim có bao nhiêu bước chính?",o:["5 bước","6 bước","7 bước","8 bước"],a:2},
+  {q:"5 bước giải quyết phàn nàn của khách hàng tại Highlands Coffee theo thứ tự đúng là gì?",o:["Xin lỗi → Lắng nghe → Lặp lại → Giải pháp → Kiểm tra","Lắng nghe → Lặp lại → Xin lỗi → Giải pháp → Kiểm tra hài lòng","Lắng nghe → Xin lỗi → Giải pháp → Lặp lại → Kiểm tra","Giải pháp → Lắng nghe → Xin lỗi → Lặp lại → Kiểm tra"],a:1},
+  {q:"Nhiệm vụ chính của vị trí Server trong mô hình Pay & Claim là gì?",o:["Pha chế đồ uống","Thanh toán và thu tiền","Hướng dẫn khách, tiếp nhận và xử lý phàn nàn","Quản lý tủ bánh"],a:2},
+  {q:"FIFO trong lưu trữ hàng hóa có nghĩa là gì?",o:["First In First Out – hàng nhập trước xuất trước","First In Final Order","Food In Fresh Out","Full Inventory For Operations"],a:0},
+  {q:"Nguyên nhân nào khiến thức ăn trở nên không an toàn?",o:["Chỉ do vi khuẩn","Nhiễm bẩn, sai thời gian/nhiệt độ, vệ sinh kém","Do chế biến sai công thức","Chỉ do lưu trữ sai"],a:1},
+  {q:"Cà phê Arabica ở miền Nam Việt Nam còn được gọi là gì?",o:["Cà phê Vối","Cà phê Sẻ","Cà phê Moka","Cà phê Chè"],a:3},
+  {q:"Hàm lượng caffein trong cà phê Robusta là bao nhiêu?",o:["0.5% – 1%","1% – 1.5%","2% – 3%","3% – 4%"],a:2},
+  {q:"Tỉ lệ phối trộn cà phê Truyền Thống 200gr là gì?",o:["100% Robusta","80% Arabica + 20% Robusta","80% Robusta + 20% Arabica","60% Robusta + 40% Arabica"],a:2},
+  {q:"Tỉ lệ phối trộn cà phê Espresso Full City Roast là gì?",o:["100% Arabica","70% Arabica + 30% Robusta (rang nâu đậm)","50% Arabica + 50% Robusta","80% Robusta + 20% Arabica"],a:1},
+  {q:"Van một chiều trên gói cà phê có tác dụng gì?",o:["Chỉ để trang trí","Xả khí sau đóng gói và giúp ngửi hương qua van","Hút chân không bảo quản","Chống ẩm"],a:1},
+  {q:"Tại sao Highlands Coffee không xay sẵn cà phê Espresso tại nhà máy?",o:["Vì máy xay quá đắt","Vì Espresso không tẩm hương nên dễ mất mùi, mất crema","Vì Espresso xay sẵn ngon hơn","Vì không có thiết bị xay"],a:1},
+  {q:"Nhiệt độ nước tối ưu dùng để pha cà phê Espresso là bao nhiêu?",o:["78°C – 82°C","88°C – 92°C","90°C – 96°C","100°C"],a:1},
+  {q:"Thạch cà phê có định lượng công thức chuẩn là gì?",o:["Bột jelly 140++g, cà phê đen 120ml, nước sôi 1000ml, đường cát 100g","Bột jelly 140++g, cà phê đen 100ml, nước sôi 1000ml, đường cát 120g","Bột jelly 140++g, cà phê đen 100ml, nước sôi 1000ml, đường cát 100g","Bột jelly 140++g, cà phê đen 200ml, nước sôi 1000ml, đường cát 100g"],a:1},
+  {q:"Tổng thời gian khi pha phin lớn (loại 100gr) là bao lâu?",o:["4-5 phút","6-8 phút","11-13 phút","15-18 phút"],a:3},
+  {q:"Nguyên nhân nào làm ly trà khi uống có vị đắng chát?",o:["Ngâm túi trà chưa đủ thời gian","Ngâm túi trà với nước ấm","Làm nguội trà bằng cách dùng nước lạnh","Vớt túi trà đúng thời gian"],a:2},
+  {q:"Định lượng trà đào trong Trà Thạch Đào size S là bao nhiêu?",o:["50ml","80ml","100ml","130ml"],a:2},
+  {q:"Đà Lạt Milk có thể tích thực là bao nhiêu?",o:["1 Lít","950 ml","900 ml","850 ml"],a:1},
+  {q:"Hàm lượng caffein trong cà phê Arabica là bao nhiêu?",o:["0.5% – 1%","1% – 1.5%","2% – 3%","3% – 4%"],a:1},
+  {q:"Giống cà phê nào cho chất lượng tốt nhất cả về hương và vị?",o:["Robusta","Excelsa","Arabica","Liberica"],a:2},
+  {q:"Cấu tạo quả cà phê theo thứ tự từ ngoài vào trong là gì?",o:["Vỏ thịt – Vỏ quả – Vỏ lụa – Vỏ trấu – Nhân","Vỏ quả – Vỏ thịt – Vỏ trấu – Vỏ lụa – Nhân","Vỏ quả – Vỏ thịt – Vỏ lụa – Vỏ trấu – Nhân","Vỏ lụa – Vỏ quả – Vỏ thịt – Vỏ trấu – Nhân"],a:1},
+  {q:"Các thành phần trong sản phẩm 3in1 của Highlands Coffee theo tỉ lệ đúng là?",o:["Đường 50%, bột kem 37%, cà phê hòa tan 13%","Đường 40%, bột kem 37%, cà phê hòa tan 13%","Đường 40%, cà phê 37%, bột kem 13%","Đường 30%, bột kem 40%, cà phê 30%"],a:1},
+  {q:"Lượng cà phê bột tiêu chuẩn cho 2 shot Espresso là bao nhiêu?",o:["7g – 8g","10g – 12g","13g – 14g","16g"],a:3},
+  {q:"Nhiệt độ của tách cà phê Espresso sau khi chiết xuất là bao nhiêu?",o:["90°C – 96°C","88°C – 92°C","68°C – 72°C","55°C – 65°C"],a:2},
+  {q:"Trà Sen Vàng 16oz có định lượng hạt sen và củ năng là bao nhiêu?",o:["15g hạt sen, 15g củ năng","20g hạt sen, 20g củ năng","25g hạt sen, 25g củ năng","25g hạt sen, 20g củ năng"],a:3},
+  {q:"Dịch Vụ Tận Tâm 2.0 nhấn mạnh thêm vào những tiêu chí mới nào?",o:["Sự chuyên nghiệp, Kỹ năng, Tốc độ","Sự hiếu khách, Sự hào phóng, Nụ cười người Highlands","Sự đúng giờ, Vệ sinh, Kiến thức sản phẩm","Giá cả hợp lý, Chất lượng, Thái độ"],a:1},
+  {q:"TC và AC trong bán hàng tại Highlands Coffee viết tắt của chữ gì?",o:["Total Count và Average Cost","Transaction Count và Average Check","Total Customer và Average Cash","Turnover Count và Actual Cash"],a:1},
+  {q:"Phương pháp order bằng 3 câu hỏi tại Highlands Coffee bắt đầu bằng câu hỏi nào?",o:["Anh/Chị muốn dùng size nào?","Anh/Chị muốn dùng đồ uống có cà phê hay không có cà phê?","Anh/Chị muốn thanh toán bằng tiền mặt hay thẻ?","Anh/Chị muốn dùng tại chỗ hay mang về?"],a:1},
+  {q:"Ba loại hợp đồng lao động tại khối Operations của Highlands Coffee là gì?",o:["HĐ thử việc, HĐ chính thức, HĐ thời vụ","HĐ học việc, HĐ xác định thời hạn, HĐ không xác định thời hạn","HĐ toàn thời gian, HĐ bán thời gian, HĐ thời vụ","HĐ học việc, HĐ thử việc, HĐ chính thức"],a:1},
+  {q:"Newcomer được cấp MSNV và tài khoản Cadena vào khoảng thứ mấy trong tuần?",o:["Thứ 2 đến thứ 4","Thứ 2 đến thứ 6","Thứ 3 đến thứ 5","Thứ 4 đến thứ 6"],a:1},
+  {q:"Việc ghi nhận doanh số và chốt công lao động trên hệ thống Cadena phải hoàn tất trước mấy giờ mỗi ngày?",o:["8 giờ sáng","10 giờ sáng","12 giờ trưa ngày hôm sau","6 giờ chiều"],a:2},
+  {q:"Nhân viên học việc khi đủ điều kiện lên chính thức toàn thời gian có cần tham gia BHXH, BHYT, BHTN không?",o:["Không cần, chỉ đóng khi ký HĐLĐ dài hạn","Phải tham gia ngay khi ký HĐLĐ","Tự nguyện tham gia","Chỉ tham gia BHYT, không cần BHXH và BHTN"],a:1},
+  {q:"Theo chính sách của Highlands Coffee, ngày nghỉ bù vào ngày Lễ/Tết được sử dụng trong bao lâu kể từ ngày Lễ/Tết đó?",o:["30 ngày (1 tháng)","45 ngày","60 ngày (2 tháng)","90 ngày"],a:2},
+  {q:"Thời gian tham gia khóa đào tạo Nhân viên mới (3 ngày) có được tính lương và chấm công như ngày làm bình thường không?",o:["Không, đây là thời gian đào tạo không tính lương","Có, vẫn được chấm công và tính lương như ngày làm việc","Chỉ tính 50% lương","Tùy quy định từng cửa hàng"],a:1},
+  {q:"Nhân viên Highlands Coffee muốn xem phiếu lương (payslip) thì sử dụng ứng dụng nào?",o:["Highlands Coffee App","Cadena trên web","App HR Cadena tải từ CH Play/App Store","Zalo Work"],a:2},
+  {q:"Hai kỳ xem xét đánh giá thành tích công việc hàng năm của Highlands Coffee cho cấp SM trở lên diễn ra vào tháng nào?",o:["Tháng 3 và tháng 9","Tháng 6 và tháng 12","Tháng 7 và tháng 12","Tháng 1 và tháng 7"],a:2},
+  {q:"Nhân viên trong thời gian thử việc có được tính lương cho ngày nghỉ lễ không?",o:["Không","Có","Chỉ với ngày lễ lớn","Tùy theo cấp bậc"],a:1},
+  {q:"Thời hạn thử việc tối đa cho vị trí không cần trình độ chuyên môn nghiệp vụ là bao nhiêu ngày?",o:["15 ngày","30 ngày","45 ngày","60 ngày"],a:1},
+  {q:"Thời hạn thử việc tối đa cho vị trí đòi hỏi trình độ chuyên môn nghiệp vụ là bao nhiêu ngày?",o:["30 ngày","45 ngày","60 ngày","90 ngày"],a:2},
+  {q:"Thời hạn ký hợp đồng lao động lần đầu đối với nhân viên toàn thời gian (FT) là bao lâu?",o:["6 tháng","1 năm (hoặc 12 tháng)","2 năm","18 tháng"],a:1},
+  {q:"Nhân viên chính thức toàn thời gian (FT) có bao nhiêu ngày phép mỗi năm nếu làm đủ 12 tháng và thâm niên dưới 5 năm?",o:["10 ngày","12 ngày","14 ngày","15 ngày"],a:1},
+  {q:"Bằng cấp tối thiểu để tuyển mới Quản lý cửa hàng (SM) từ bên ngoài vào Highlands Coffee là gì?",o:["Trung cấp","Cao đẳng","Đại học","Không yêu cầu bằng cấp"],a:1},
+  {q:"Phiếu yêu cầu thay đổi Employee Type Change phải được AM duyệt trước ngày mấy hàng tháng?",o:["Ngày 15","Ngày 20","Ngày 28","Ngày 30"],a:2},
+  {q:"Phiếu Promotion, Demotion, Salary Change, Position Change phải được AM duyệt trước ngày mấy hàng tháng?",o:["Ngày 10","Ngày 15","Ngày 20","Ngày 25"],a:1},
+  {q:"Sứ mệnh (Mission) của Highlands Coffee là gì?",o:["Trở thành chuỗi cà phê lớn nhất Việt Nam","Champion true Vietnamese Coffee Culture for the Future & to the World","Phục vụ cà phê ngon nhất thế giới","Mang lại niềm vui cho khách hàng qua từng ly cà phê"],a:1},
+  {q:"Tầm nhìn (Vision) của Highlands Coffee đến năm 2030 là gì?",o:["Mở 2000 cửa hàng tại Việt Nam","To be the Dominant Coffee player in Vietnam and Global Category Leader in Vietnamese specialty coffee by 2030","Trở thành thương hiệu cà phê nổi tiếng nhất Đông Nam Á","Xuất khẩu cà phê Việt Nam ra 50 quốc gia"],a:1},
+  {q:"Highlands Coffee có bao nhiêu giá trị cốt lõi?",o:["3","4","5","6"],a:2},
+  {q:"Giá trị cốt lõi 'Excellence – Theo đuổi xuất sắc' trong 5 giá trị cốt lõi của Highlands Coffee thể hiện điều gì?",o:["Luôn dẫn đầu về doanh thu","Không ngừng cải tiến và hướng đến tiêu chuẩn cao nhất","Hoàn thành công việc đúng hạn","Đạt KPI mỗi tháng"],a:1},
+  {q:"Giá trị cốt lõi 'Collaboration – Tinh thần hợp tác' trong 5 giá trị cốt lõi có nghĩa là gì?",o:["Chỉ làm việc trong nhóm nhỏ","Phối hợp chặt chẽ giữa các cá nhân và bộ phận để đạt mục tiêu chung","Cạnh tranh lành mạnh giữa các cửa hàng","Hỗ trợ khách hàng nhiệt tình"],a:1},
+  {q:"Giá trị cốt lõi 'Tận Tâm – Tận tâm từng khoảnh khắc' thể hiện điều gì?",o:["Làm việc thêm giờ","Chăm sóc khách hàng và đồng nghiệp với sự chân thành trong từng khoảnh khắc","Hoàn thành đúng checklist mỗi ca","Đúng giờ và đầy đủ trang phục"],a:1},
+  {q:"Công thức tính Revenue (Doanh thu) tại Highlands Coffee là gì?",o:["Revenue = GM + COGS","Revenue = TC x AC","Revenue = EBITDA + OPEX","Revenue = ADS x Ops days"],a:1},
+  {q:"TC trong công thức doanh thu viết tắt của gì?",o:["Total Cost","Transaction Count – Tổng số giao dịch","Turnover Count","Target Count"],a:1},
+  {q:"AC trong công thức doanh thu viết tắt của gì?",o:["Actual Cost","Average Check – Trung bình số tiền trên 01 hóa đơn","Additional Cost","Average Count"],a:1},
+  {q:"ADTC là gì?",o:["Average Daily Transaction Count – Số lượng giao dịch trung bình ngày","Annual Daily Transaction Count","Average Direct Total Cost","Actual Daily Transaction Count"],a:0},
+  {q:"Công thức tính ADTC là gì?",o:["ADTC = TC x Ops days","ADTC = TC / Ops days","ADTC = Revenue / TC","ADTC = AC / Ops days"],a:1},
+  {q:"MTD có nghĩa là gì?",o:["Monthly Total Data","Month to Date – Lũy kế từ ngày đầu tháng","Market to Date","Maximum Total Demand"],a:1},
+  {q:"YTD có nghĩa là gì?",o:["Year Total Data","Yesterday's Total Data","Year to Date – Lũy kế từ ngày đầu năm","Year Target Data"],a:2},
+  {q:"'Comp' (Comparable growth) trong báo cáo Highlands Coffee chỉ những cửa hàng nào?",o:["Tất cả cửa hàng đang hoạt động","Các cửa hàng hoạt động được ít nhất 16 tháng và có trên 16 ngày hoạt động của tháng đó","Chỉ cửa hàng flagship","Cửa hàng có doanh thu cao nhất"],a:1},
+  {q:"ADS – Average Daily Sales được tính bằng công thức nào?",o:["ADS = TC / Ops days","ADS = Revenue x Ops days","ADS = Revenue / Ops days","ADS = AC x ADTC"],a:2},
+  {q:"Sequential Growth (Seq growth) là gì?",o:["Phần trăm tăng trưởng so với cùng kỳ năm trước","Phần trăm tăng giảm các chỉ tiêu của kỳ báo cáo so với kỳ liền trước","Tổng doanh thu lũy kế từ đầu năm","Tốc độ tăng trưởng bình quân năm"],a:1},
+  {q:"YoY Growth có nghĩa là gì?",o:["Tổng doanh thu theo năm","Chỉ số so sánh theo năm – phần trăm tăng giảm so với cùng kỳ năm trước","Doanh thu trung bình mỗi tháng trong năm","Mục tiêu tăng trưởng hàng năm"],a:1},
+  {q:"GM (Gross Margin) được tính theo công thức nào?",o:["GM = Revenue + COGS","GM = Revenue – COGS","GM = EBITDA + Labor","GM = Revenue / COGS"],a:1},
+  {q:"EBITDA được tính bằng công thức nào?",o:["EBITDA = Revenue – COGS","EBITDA = GM – (Labor + Controllable + Rent + Marketing)","EBITDA = EBIT + Depreciation","EBITDA = NOI + Royalties"],a:1},
+  {q:"OPEX là viết tắt của gì?",o:["Operating Expectation","Operations Expense – Chi phí hoạt động tại quán","Optimal Expense","Overhead Payroll Expenditure"],a:1},
+  {q:"OPEX bao gồm những thành phần nào?",o:["Labor, Rent, Marketing","Labor, Controllable, Rent, Marketing, Depreciation, Royalties, Non-Controllable","COGS, Labor, Rent","GM, Labor, EBITDA"],a:1},
+  {q:"NOI là viết tắt của gì và có nghĩa là gì?",o:["Net Operating Income – Thu nhập hoạt động ròng","Non-Operating Interest","Net Output Index","Normal Operating Indicator"],a:0},
+  {q:"COGS (%) được tính theo công thức nào?",o:["COGS % = Revenue / Cost of Goods Sold","COGS % = Cost of Goods Sold / Revenue","COGS % = GM / Revenue","COGS % = OPEX / Revenue"],a:1},
+  {q:"Net Revenue tại Highlands Coffee là gì?",o:["Doanh thu gộp bao gồm VAT","Revenue không tính VAT và discount – Doanh thu thuần","Doanh thu sau khi trừ COGS","Doanh thu bao gồm cả phí giao hàng"],a:1},
+  {q:"Chi phí nào trong bảng dưới đây thuộc nhóm 'Controllable' tại cửa hàng Highlands Coffee?",o:["Royalties","Depreciation (Khấu hao)","COS-Elec (Chi phí điện)","Non-controllable expenses"],a:2},
+  {q:"Ops days (Operating day) có nghĩa là gì?",o:["Số giờ hoạt động trong ngày","Số ngày hoạt động khi có phát sinh doanh thu ít nhất 1 đồng","Số ngày nhân viên đi làm đầy đủ","Số ngày không có sự cố vận hành"],a:1},
+  {q:"Trong triết lý Dịch vụ Tận Tâm, nhân viên Highlands Coffee được khuyến khích xem khách hàng như thế nào?",o:["Người mua hàng thông thường","Người thân trong gia đình và đối xử như khách quý","Đối tác kinh doanh","Cấp trên cần phục vụ"],a:1},
+  {q:"Khi chào hỏi khách hàng, nhân viên Highlands Coffee nên dùng cách xưng hô nào?",o:["Bạn, mình","Anh, chị, cô, chú...","Em, mình","Không cần xưng hô"],a:1},
+  {q:"Trong phong cách phục vụ 'Độc đáo và Đích thực', nhân viên cần đối xử với khách hàng theo nguyên tắc nào?",o:["Ưu tiên khách VIP trước","Đối xử tôn trọng như nhau bất kể địa vị xã hội hay quốc tịch","Phục vụ theo thứ tự đến trước","Ưu tiên khách quen"],a:1},
+  {q:"Tiêu chí 'Tự tin' trong Dịch vụ Tận Tâm thể hiện qua điều nào?",o:["Nói nhiều với khách","Dáng đứng thẳng, thể hiện quyết đoán và thái độ 'Có thể làm'","Mặc đồng phục đẹp","Làm việc nhanh không cần nghĩ"],a:1},
+  {q:"Quy tắc 'Đầu Tiên – Cuối Cùng' trong Dịch vụ Chào đón có nghĩa là gì?",o:["Phục vụ khách đến trước, kết thúc phục vụ khách đến sau","Nhân viên là người mở lời và kết thúc đối thoại với khách hàng","Chào khách đầu tiên và tạm biệt khách cuối cùng trong ngày","Phục vụ khách hàng từ đầu đến cuối quán"],a:1},
+  {q:"Trong phong cách 'Thân Thiện', nhân viên cần làm gì đặc biệt với khách quen?",o:["Tặng thêm đồ uống miễn phí","Sử dụng tên khách khi phục vụ","Giảm giá cho khách","Xếp bàn ưu tiên cho khách"],a:1},
+  {q:"Phong cách 'Quan Tâm' trong Dịch vụ Tận Tâm thể hiện qua hành động nào?",o:["Hỏi khách nhiều câu hỏi","Chú ý chi tiết nhỏ và hỗ trợ khách lớn tuổi, mang thai, đi với con nhỏ...","Giới thiệu nhiều sản phẩm","Kiểm tra chất lượng đồ uống"],a:1},
+  {q:"Tiêu chí 'Hào Phóng' trong Dịch vụ Tận Tâm không chỉ là chia sẻ vật chất mà còn là gì?",o:["Tặng quà cho khách hàng","Sự tương trợ về mặt tinh thần và cảm xúc, không đòi hỏi nhận lại tương xứng","Giảm giá cho khách","Cung cấp thêm dịch vụ miễn phí"],a:1},
+  {q:"Tiêu chí 'Lòng Biết Ơn' trong Dịch vụ Tận Tâm bao gồm những đối tượng nào?",o:["Chỉ khách hàng","Gia đình, bạn bè, đồng nghiệp và khách hàng, đối tác","Chỉ cấp trên","Chỉ đồng nghiệp trong ca"],a:1},
+  {q:"Đội ngũ quản lý cửa hàng (Store Management Team) cần có ít nhất những thành phần nào?",o:["Chỉ cần Store Manager","Ít nhất 1 Quản lý, Giám sát hoặc Trưởng ca","2 Store Manager và 1 Supervisor","3 Crew Leader"],a:1},
+  {q:"Hai nhóm hoạt động chính trong Quản lý ca (Shift Management) là gì?",o:["Mở ca và đóng ca","On Floor Activities và Off Floor Activities","Quản lý nhân sự và quản lý tài chính","Vận hành và marketing"],a:1},
+  {q:"Quản lý mở ca cần có mặt tại cửa hàng trước giờ mở cửa kinh doanh bao nhiêu phút?",o:["15 phút","20 phút","30 phút","45 phút"],a:2},
+  {q:"Quản lý ca làm việc (Shift Management) được chia thành bao nhiêu giai đoạn?",o:["3 giai đoạn","4 giai đoạn","5 giai đoạn","6 giai đoạn"],a:2},
+  {q:"Nội dung bàn giao ca (Shift Endorsement) bao gồm thông tin về những yếu tố nào?",o:["Chỉ doanh thu và tồn kho","Nhân sự, thiết bị, quy trình và nguyên vật liệu (4M)","Chỉ nhân sự và doanh thu","Lịch làm việc tuần tới"],a:1},
+  {q:"Trong giai đoạn 'Running the Shift', có bao nhiêu nhóm hoạt động chính?",o:["2 nhóm: On Floor và Off Floor","3 nhóm: On Floor, Off Floor và Shift Endorsement","4 nhóm","5 nhóm"],a:1}
+];
+
+let current = 0;
+let answers = new Array(questions.length).fill(null);
+let submitted = new Array(questions.length).fill(false);
+let isReview = false;
+
+function buildQuiz() {
+  const container = document.getElementById('questions-container');
+  container.innerHTML = '';
+  questions.forEach((q, i) => {
+    const card = document.createElement('div');
+    card.className = 'question-card' + (i === 0 ? ' active' : '');
+    card.id = 'q' + i;
+    card.innerHTML = `<div class="question-num">Câu ${i+1} / ${questions.length}</div>
+    <div class="question-text">${q.q}</div>
+    <div class="options">${q.o.map((opt,j) => `<button class="option" id="opt-${i}-${j}" onclick="selectOption(${i},${j})">${String.fromCharCode(65+j)}. ${opt}</button>`).join('')}</div>
+    <div class="feedback" id="fb-${i}"></div>`;
+    container.appendChild(card);
+  });
+  updateUI();
+}
+
+function selectOption(qi, oi) {
+  if (submitted[qi]) return;
+  answers[qi] = oi;
+  document.querySelectorAll(`#q${qi} .option`).forEach((el,j) => {
+    el.classList.toggle('selected', j === oi);
+  });
+  submitAnswer(qi);
+}
+
+function submitAnswer(qi) {
+  if (submitted[qi]) return;
+  submitted[qi] = true;
+  const q = questions[qi];
+  const correct = q.a;
+  const chosen = answers[qi];
+  const fb = document.getElementById(`fb-${qi}`);
+  document.querySelectorAll(`#q${qi} .option`).forEach((el,j) => {
+    el.classList.add('disabled');
+    if (j === correct) el.classList.add('correct');
+    else if (j === chosen && chosen !== correct) el.classList.add('wrong');
+  });
+  fb.style.display = 'block';
+  if (chosen === correct) {
+    fb.className = 'feedback correct';
+    fb.innerHTML = '✓ Chính xác!';
+  } else {
+    fb.className = 'feedback wrong';
+    fb.innerHTML = `✗ Sai. Đáp án đúng: <strong>${String.fromCharCode(65+correct)}. ${q.o[correct]}</strong>`;
+  }
+  updateUI();
+}
+
+function navigate(dir) {
+  const next = current + dir;
+  if (next < 0 || next >= questions.length) return;
+  document.getElementById('q'+current).classList.remove('active');
+  current = next;
+  document.getElementById('q'+current).classList.add('active');
+  updateUI();
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+function updateUI() {
+  const allDone = submitted.every(Boolean);
+  document.getElementById('progress-text').textContent = `Câu ${current+1} / ${questions.length}`;
+  document.getElementById('progress-bar').style.width = (((current+1)/questions.length)*100)+'%';
+  document.getElementById('prev-btn').disabled = current === 0;
+  const nextBtn = document.getElementById('next-btn');
+  if (current === questions.length - 1) {
+    if (allDone) {
+      nextBtn.textContent = 'Xem kết quả →';
+      nextBtn.onclick = showResult;
+    } else if (submitted[current]) {
+      nextBtn.textContent = 'Xem kết quả →';
+      nextBtn.onclick = showResult;
+    } else {
+      nextBtn.textContent = 'Xem kết quả →';
+      nextBtn.onclick = showResult;
+      nextBtn.disabled = !submitted.some(Boolean);
+    }
+  } else {
+    nextBtn.textContent = 'Tiếp theo →';
+    nextBtn.onclick = () => navigate(1);
+    nextBtn.disabled = false;
+  }
+}
+
+function showResult() {
+  const correct = answers.reduce((acc,a,i) => acc + (a === questions[i].a ? 1 : 0), 0);
+  const total = questions.length;
+  const pct = Math.round((correct/total)*100);
+  document.getElementById('quiz-area').style.display = 'none';
+  const rs = document.getElementById('result-screen');
+  rs.classList.add('show');
+  document.getElementById('score-num').textContent = correct + '/' + total;
+  document.getElementById('s-correct').textContent = correct;
+  document.getElementById('s-wrong').textContent = total - correct;
+  document.getElementById('s-pct').textContent = pct + '%';
+  let title, sub;
+  if (pct >= 90) { title = '🏆 Xuất sắc!'; sub = 'Bạn là chuyên gia Highlands Coffee thực thụ!'; }
+  else if (pct >= 75) { title = '⭐ Rất tốt!'; sub = 'Kiến thức của bạn khá vững về Highlands Coffee.'; }
+  else if (pct >= 60) { title = '👍 Khá!'; sub = 'Bạn đã nắm được những kiến thức cơ bản.'; }
+  else { title = '📚 Cần ôn thêm'; sub = 'Hãy ôn lại tài liệu và thử lại nhé!'; }
+  document.getElementById('result-title').textContent = title;
+  document.getElementById('result-sub').textContent = sub;
+}
+
+function reviewAnswers() {
+  document.getElementById('result-screen').classList.remove('show');
+  document.getElementById('quiz-area').style.display = 'block';
+  isReview = true;
+  document.getElementById('questions-container').classList.add('review-mode');
+  document.querySelectorAll('.question-card').forEach(c => c.classList.add('active'));
+  document.getElementById('prev-btn').style.display = 'none';
+  const nb = document.getElementById('next-btn');
+  nb.textContent = 'Xem kết quả lại';
+  nb.onclick = showResult;
+  nb.disabled = false;
+  document.getElementById('progress-text').textContent = 'Xem lại tất cả câu hỏi';
+  document.getElementById('progress-bar').style.width = '100%';
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+function restartQuiz() {
+  current = 0;
+  answers = new Array(questions.length).fill(null);
+  submitted = new Array(questions.length).fill(false);
+  isReview = false;
+  document.getElementById('result-screen').classList.remove('show');
+  document.getElementById('quiz-area').style.display = 'block';
+  document.getElementById('prev-btn').style.display = '';
+  document.getElementById('questions-container').classList.remove('review-mode');
+  buildQuiz();
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+buildQuiz();
+</script>
+</body>
+</html>
